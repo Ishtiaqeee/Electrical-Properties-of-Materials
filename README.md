@@ -1,71 +1,62 @@
-# Electrical Properties of Materials
+# EEE311 — Electrical Properties of Materials (private source repository)
 
-Chapter-wise computational companion to the course *Electrical Properties of Materials* (semiconductor physics and materials science): each module pairs a solved problem with clean Python, tests and publication-style figures.
-
-> **Repository model.** This repository is **private** and holds all sources (LaTeX, code, data, figures). Only the compiled PDFs (notes, slides, code-free report) are published to a separate public repository.
-
-## Modules
-
-| # | Module | Topic | Key outputs |
-|---|--------|-------|-------------|
-| 01 | [`01_crystal_structures`](01_crystal_structures) | BCC and FCC metals | lattice parameter *a*, atomic radius *R*, atomic concentration *C*, packing factor |
-| 02 | [`02_diamond_cubic_silicon`](02_diamond_cubic_silicon) | Diamond-cubic Si, Ge, C | *a*, bond length, atomic density, APF, planar densities (100)/(110)/(111) |
-| 03 | [`03_intrinsic_carriers`](03_intrinsic_carriers) | Intrinsic Si, Ge, GaAs | E<sub>g</sub>(*T*), N<sub>c</sub>, N<sub>v</sub>, n<sub>i</sub>(*T*), E<sub>i</sub>, intrinsic temperature |
+LaTeX notes, Beamer slides, solved computational assignments and the integrated course report for EEE311, B.Sc. EEE, Metropolitan University, Sylhet. Primary text: Kasap, *Principles of Electronic Materials and Devices*, 4th ed.; further reading: Sze & Lee, *Semiconductor Devices: Physics and Technology*.
 
 ## Progress
 
-| # | Code | Tests | Figures | README | LaTeX notes | Slides | Report section |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| 01 | ✅ | ✅ 8 | ✅ | ✅ | ☐ | ☐ | ☐ |
-| 02 | ✅ | ✅ 9 | ✅ | ✅ | ☐ | ☐ | ☐ |
-| 03 | ✅ | ✅ 15 | ✅ | ✅ | ☐ | ☐ | ☐ |
+| Ch. | Directory | Notes | Slides | Assignment | Tests | Report section | Public |
+|:---:|:----------|:-----:|:------:|:----------:|:-----:|:--------------:|:------:|
+| 01 | `ch01_crystal-structures` | — | — | — | — | — | — |
+| 02 | `ch02_classical-conduction` | — | — | — | — | — | — |
+| 03 | `ch03_quantum-mechanics` | — | — | — | — | — | — |
+| 04 | `ch04_band-theory` | — | — | — | — | — | — |
+| 05 | `ch05_carrier-statistics` | — | — | — | — | — | — |
+| 06 | `ch06_modern-theory-of-metals` | — | — | — | — | — | — |
+| 07 | `ch07_dielectric-properties` | — | — | — | — | — | — |
+| 08 | `ch08_magnetic-properties` | — | — | — | — | — | — |
+| 09 | `ch09_superconductivity` | — | — | — | — | — | — |
+| — | `report/` (Phase 2) | — | — | — | — | — | — |
 
-Update a row only when the corresponding deliverable is committed.
+Legend: ✓ delivered and gated · ◐ in progress · — not started.
 
 ## Layout
 
 ```
-.
-├── README.md
-├── requirements.txt
-├── .gitignore
-├── NN_module_name/
-│   ├── README.md        # problem, theory, process, results
-│   ├── *.py             # physics, plotting, command-line entry point
-│   ├── test_*.py        # unit tests
-│   └── figures/         # generated figures
-├── common/              # shared LaTeX preamble and bibliography (planned)
-└── report/              # integrated report (planned)
+common/            preamble.tex (packages, palette, boxes, notation), beamer-theme.tex, references.bib
+chNN_<slug>/       notes.tex, slides.tex, report_section.tex
+  assignment/      assignment.tex, README.md, code/ (calc, plots, CLI, tests), figures/ (PDF + 200-dpi PNG)
+report/            main.tex (private, with code appendix), public.tex (code-free)
+public-repo/       README.md copied to the public PDF repository
+.github/workflows/ publish-pdfs.yml
 ```
 
-## Quick start
+## Building locally
+
+Every document compiles from its own directory, so relative paths to `../common/` resolve.
 
 ```bash
-git clone <repository-url>
-cd <repository-folder>
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-
-cd 01_crystal_structures && python main.py --survey
-cd ../02_diamond_cubic_silicon && python main.py --material Si --plot --planes
-cd ../03_intrinsic_carriers && python main.py --material Si --doping 1e16 --plot
+cd chNN_<slug> && latexmk -pdf notes.tex && latexmk -pdf slides.tex
+cd chNN_<slug>/assignment && latexmk -pdf assignment.tex
+cd report && latexmk -pdf main.tex      # private: includes code listings
+cd report && latexmk -pdf public.tex    # public: code-free
+pip install -r requirements.txt && pytest
 ```
 
-Run the tests of any module with `python -m pytest` from inside its folder.
+Requires TeX Live 2023 or later (packages: latex-extra, science, pictures, publishers).
 
-## Conventions
+## Publishing model
 
-- SI units internally; conversions are explicit and tested.
-- Physics, plotting and command-line code are separate files.
-- Every module is validated against tabulated literature values.
-- Textbook parameters (densities, effective masses, reference n<sub>i</sub>) live in one dataset per module; replace them with the values of your course text when reproducing its worked examples.
-- One module (or chapter) per commit series, with messages of the form `feat(NN): ...` and `docs(NN): ...`.
+- This repository is **private**. Public output is compiled PDFs only: chapter notes, chapter slides and the code-free report (`report/public.tex`). Assignment PDFs are not published.
+- `.github/workflows/publish-pdfs.yml` runs on pushes to `main` that touch `notes.tex`, `slides.tex`, `report_section.tex`, `assignment/figures/`, `common/`, `report/`, `public-repo/README.md` or the workflow itself. Code, tests, `assignment.tex`, assignment READMEs and this README never trigger it.
+- The workflow compiles, runs a leak check on every public PDF (code fragments, file paths, repository names, embedded `PTEX` path metadata) and only then syncs to the public repository with the generic commit message `Update PDFs`.
+- The report is compiled on every run but published only when its log contains no unfilled `\TBD{}` placeholder (in practice: after Phase 2).
+- Each document's timestamp is pinned to its last relevant commit (`SOURCE_DATE_EPOCH`), so untouched documents rebuild byte-identically and only changed PDFs appear in the public history.
+- In LaTeX, wrap anything that must not reach public builds in `\privateonly{...}`; the report's code appendix is already inside `\ifdefined\PUBLIC\else ... \fi`.
 
-## Publishing PDFs
+### One-time setup
 
-Compiled PDFs are synchronised from this private repository to a public one by a GitHub Actions workflow. The public build excludes code listings and assignment solutions. See the workflow in `.github/workflows/publish-pdfs.yml` (to be added with the first LaTeX chapter).
-
-## Licence and academic integrity
-
-Code is shared for learning and portfolio purposes. Do not submit it as your own coursework.
+1. Create the public repository `<USER>/eepm-pdfs` (initialise it with any file so `main` exists).
+2. Create a fine-grained personal access token restricted to that repository only, permission **Contents: Read and write**.
+3. In this repository: *Settings → Secrets and variables → Actions → New repository secret*, name `PUBLIC_REPO_TOKEN`.
+4. Replace `<USER>` in the `env` block of `.github/workflows/publish-pdfs.yml` (the workflow refuses to run with the placeholder).
+5. Trigger once via *Actions → publish-pdfs → Run workflow* to verify.

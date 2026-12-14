@@ -1,0 +1,68 @@
+%% =====================================================================
+%% common/beamer-theme.tex  --  minimal 16:9 theme for chapter slides
+%% Usage (from chNN_<slug>/):
+%%   \documentclass[aspectratio=169,11pt]{beamer}
+%%   \input{../common/beamer-theme.tex}
+%%   \EPMsetchapter{01}{Crystal Structures}
+%% Visual identity tokens are the epm* colours in preamble.tex; replace
+%% them here once the reference presentation is supplied.
+%% =====================================================================
+\input{../common/preamble.tex}
+
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=12mm, text margin right=12mm}
+
+%% ---- Colours
+\setbeamercolor{normal text}{fg=epmText, bg=white}
+\setbeamercolor{structure}{fg=epmBlue}
+\setbeamercolor{frametitle}{fg=epmText}
+\setbeamercolor{framesubtitle}{fg=epmMuted}
+\setbeamercolor{alerted text}{fg=epmRed!85!black}
+\setbeamercolor{block title}{fg=epmText, bg=epmBlue!14}
+\setbeamercolor{block body}{bg=epmBlue!4}
+\setbeamercolor{caption name}{fg=epmMuted}
+
+%% ---- Fonts
+\setbeamerfont{frametitle}{series=\bfseries, size=\Large}
+\setbeamerfont{framesubtitle}{size=\normalsize}
+\setbeamerfont{caption}{size=\footnotesize}
+
+%% ---- Lists
+\setbeamertemplate{itemize items}[square]
+\setbeamertemplate{enumerate items}[default]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamertemplate{caption}[numbered]
+
+%% ---- Frame title: text + short accent rule
+\makeatletter
+\setbeamertemplate{frametitle}{%
+  \vskip6pt%
+  {\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par}%
+  \ifx\insertframesubtitle\@empty\else
+    {\usebeamerfont{framesubtitle}\usebeamercolor[fg]{framesubtitle}\insertframesubtitle\par}%
+  \fi
+  \vskip2pt{\color{epmBlue}\rule{18mm}{1.5pt}}\par\vskip2pt}
+\makeatother
+
+%% ---- Footline: course / chapter, frame counter
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox to \paperwidth{%
+    \hskip12mm{\color{epmMuted}\scriptsize\EPMcourse\ \textbar\ Ch.~\EPMchnum: \EPMchtitle}%
+    \hfill{\color{epmMuted}\scriptsize\insertframenumber/\inserttotalframenumber}\hskip12mm}%
+  \vskip5pt}
+
+%% ---- Title page
+\setbeamertemplate{title page}{%
+  \vfill
+  {\color{epmMuted}\small\EPMcourse\par}\vskip6pt
+  {\usebeamercolor[fg]{normal text}\huge\bfseries Chapter \EPMchnum\par}\vskip2pt
+  {\usebeamercolor[fg]{normal text}\LARGE \EPMchtitle\par}\vskip8pt
+  {\color{epmBlue}\rule{30mm}{2pt}}\par\vskip10pt
+  {\small \EPMauthor\par}\vskip2pt
+  {\color{epmMuted}\footnotesize\EPMinstitution\par}
+  \vfill}
+
+\author{\EPMauthor}
+\institute{\EPMinstitution}
+\date{}

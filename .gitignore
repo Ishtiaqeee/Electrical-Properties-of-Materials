@@ -1,5 +1,42 @@
+# ---- LaTeX build artefacts
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.lol
+*.lot
+*.log
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
+*.xdv
+
+# ---- Compiled documents (public PDFs are built by CI; figure PDFs are kept)
+/ch*/notes.pdf
+/ch*/slides.pdf
+/ch*/report_section.pdf
+/ch*/assignment/assignment.pdf
+/report/*.pdf
+/_public/
+
+# ---- Python
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
 .venv/
+venv/
+*.egg-info/
+
+# ---- Editors, OS, secrets
+.vscode/
+.idea/
 .DS_Store
+Thumbs.db
+.env

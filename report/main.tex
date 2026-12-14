@@ -1,0 +1,104 @@
+%% =====================================================================
+%% report/main.tex  --  integrated course report
+%% Private build : latexmk -pdf main.tex     (includes code appendix)
+%% Public build  : latexmk -pdf public.tex   (defines \PUBLIC; code-free)
+%% Chapters are pulled from ../chNN_<slug>/report_section.tex when present.
+%% =====================================================================
+\documentclass[a4paper,11pt]{report}
+\input{../common/preamble.tex}
+
+\ifdefined\PUBLIC\else
+  \usepackage{listings}
+  \lstset{
+    language=Python, basicstyle=\ttfamily\footnotesize, columns=fullflexible,
+    keepspaces=true, breaklines=true, showstringspaces=false, tabsize=4,
+    numbers=left, numberstyle=\tiny\color{epmMuted}, frame=single,
+    rulecolor=\color{epmGrid}, keywordstyle=\color{epmBlue}\bfseries,
+    commentstyle=\color{epmMuted}\itshape, stringstyle=\color{epmGreen!80!black}}
+\fi
+
+\hypersetup{pdftitle={EEE311 Electrical Properties of Materials: Course Report}}
+
+%% ---- Cover metadata (replace every \TBD before the final build)
+\newcommand{\StudentName}{\TBD{student name}}
+\newcommand{\StudentID}{\TBD{student ID}}
+\newcommand{\Batch}{\TBD{batch and section}}
+\newcommand{\Trimester}{\TBD{trimester}}
+\newcommand{\Department}{Department of Electrical and Electronic Engineering}
+\newcommand{\CourseTeacher}{Safwan Uddin Ahmed, Assistant Professor}
+\newcommand{\SubmissionDate}{\TBD{submission date}}
+
+%% ---- Chapter inclusion: skipped silently until the section exists
+\newcommand{\EPMchapterfrom}[2]{%
+  \IfFileExists{../#1/report_section.tex}%
+    {\chapter{#2}\label{ch:#1}\subimport{../#1/}{report_section}}%
+    {\typeout{epm: report section for #1 not yet available}}}
+
+%% ---- Code listing (private build only)
+\newcommand{\EPMlisting}[2]{%
+  \IfFileExists{#1}{\lstinputlisting[caption={#2}]{#1}}%
+    {\PackageWarningNoLine{epm}{Listing not found: #1}}}
+
+\begin{document}
+
+%% ---------------------------------------------------------------- Cover
+\begin{titlepage}
+  \centering
+  {\large\scshape \EPMinstitution\par}\vspace{2pt}
+  {\normalsize \Department\par}\vspace{24mm}
+  {\color{epmMuted}\large \EPMcourse\par}\vspace{6pt}
+  {\Huge\bfseries Course Report\par}\vspace{8pt}
+  {\color{epmBlue}\rule{0.3\linewidth}{1.5pt}\par}\vspace{24mm}
+  \begin{tabular}{@{}>{\bfseries}l l@{}}
+    Prepared by   & \StudentName\ (\EPMauthor) \\
+    Student ID    & \StudentID \\
+    Batch         & \Batch \\
+    Trimester     & \Trimester \\[6pt]
+    Submitted to  & \CourseTeacher \\
+    Date          & \SubmissionDate \\
+  \end{tabular}
+  \vfill
+\end{titlepage}
+
+%% ---------------------------------------------------------------- Front matter
+\pagenumbering{roman}
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\TBD{abstract, written in Phase 2 once all chapter sections exist}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\ifdefined\PUBLIC\else \lstlistoflistings \fi
+\cleardoublepage
+\pagenumbering{arabic}
+
+%% ---------------------------------------------------------------- Chapters
+\EPMchapterfrom{ch01_crystal-structures}{Crystal Structures}
+\EPMchapterfrom{ch02_classical-conduction}{Classical Theory of Electrical and Thermal Conduction}
+\EPMchapterfrom{ch03_quantum-mechanics}{Introduction to Quantum Mechanics}
+\EPMchapterfrom{ch04_band-theory}{Band Theory of Solids}
+\EPMchapterfrom{ch05_carrier-statistics}{Carrier Statistics}
+\EPMchapterfrom{ch06_modern-theory-of-metals}{Modern Theory of Metals}
+\EPMchapterfrom{ch07_dielectric-properties}{Dielectric Properties of Materials}
+\EPMchapterfrom{ch08_magnetic-properties}{Magnetic Properties of Materials}
+\EPMchapterfrom{ch09_superconductivity}{Introduction to Superconductivity}
+
+\chapter{Conclusion}
+\TBD{conclusion, written in Phase 2}
+
+%% ---------------------------------------------------------------- References
+\nocite{epm_outline,kasap2018}
+\bibliographystyle{IEEEtran}
+\bibliography{../common/references}
+
+%% ---------------------------------------------------------------- Appendices
+\ifdefined\PUBLIC\else
+\appendix
+\chapter{Code Listings}\label{app:code}
+%% One \EPMlisting line per module, added when each chapter is delivered, e.g.
+%% \EPMlisting{../ch02_classical-conduction/assignment/code/<module>.py}{Ch.~2 calculation module}
+\TBD{listings are added chapter by chapter}
+\fi
+
+\end{document}

@@ -1,0 +1,199 @@
+%% =====================================================================
+%% common/preamble.tex
+%% Shared preamble: chapter notes, assignments, slides and the report.
+%% Usage (from any chNN_<slug>/ or report/ directory):
+%%   \documentclass[a4paper,11pt]{article}      % or report / beamer
+%%   \input{../common/preamble.tex}
+%% Beamer slides load this file through common/beamer-theme.tex.
+%% =====================================================================
+
+%% ---- PDF hygiene: no embedded source paths, build banners or trailer ID
+\ifdefined\pdfsuppressptexinfo \pdfsuppressptexinfo=-1\relax \fi
+\ifdefined\pdftrailerid \pdftrailerid{}\fi
+
+\makeatletter
+\newif\ifEPMbeamer
+\@ifclassloaded{beamer}{\EPMbeamertrue}{\EPMbeamerfalse}
+\makeatother
+
+%% ---- Fonts (all classes) and page geometry (not for beamer)
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\ifEPMbeamer\else
+  \usepackage[a4paper,margin=25mm,headheight=14pt]{geometry}
+\fi
+
+%% ---- Mathematics and units
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{siunitx}
+\sisetup{
+  exponent-product      = \times,
+  separate-uncertainty  = true,
+  range-phrase          = {\,\text{\textendash}\,},
+  range-units           = single,
+  list-units            = single,
+  per-mode              = power
+}
+\DeclareSIUnit\angstrom{\text{\AA}}   % siunitx v3 deprecates its own \angstrom
+
+%% ---- Graphics, tables, boxes
+\usepackage{graphicx}
+\usepackage{booktabs,array,tabularx}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,decorations.pathreplacing,patterns}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{import}      % \subimport keeps figure paths relative to each chapter
+
+%% ---- Palette (identical hex values are used by the Python plotting modules)
+\definecolor{epmText}{HTML}{191919}
+\definecolor{epmMuted}{HTML}{666666}
+\definecolor{epmGrid}{HTML}{E5E5E5}
+\definecolor{epmBlue}{HTML}{257DE0}
+\definecolor{epmOrange}{HTML}{F47230}
+\definecolor{epmAqua}{HTML}{00B894}
+\definecolor{epmYellow}{HTML}{F2A600}
+\definecolor{epmMagenta}{HTML}{EE7FAC}
+\definecolor{epmGreen}{HTML}{008A17}
+\definecolor{epmViolet}{HTML}{6A4CE2}
+\definecolor{epmRed}{HTML}{EC4647}
+
+%% ---- pgfplots house style: fixed categorical order, recessive grid
+%% Use \begin{axis}[epm,...] and \addplot+[...] (the + keeps the cycle colour).
+\pgfplotscreateplotcyclelist{epm}{%
+  {epmBlue,mark=none},{epmOrange,mark=none},{epmAqua,mark=none},
+  {epmYellow,mark=none},{epmMagenta,mark=none},{epmGreen,mark=none},
+  {epmViolet,mark=none},{epmRed,mark=none}}
+\pgfplotsset{
+  epm/.style={
+    cycle list name=epm,
+    every axis plot/.append style={line width=1.1pt},
+    axis lines=left,
+    grid=major, major grid style={epmGrid,line width=0.4pt},
+    tick style={epmMuted}, axis line style={epmMuted},
+    tick label style={font=\small}, label style={font=\small},
+    legend style={draw=none,fill=none,font=\small},
+    legend cell align=left
+  }
+}
+
+%% ---- Boxed environments (numbered within section)
+\tcbset{
+  epmbox/.style={
+    enhanced, breakable, arc=2pt, boxrule=0.6pt,
+    colframe=#1, colback=#1!4!white, colbacktitle=#1!14!white,
+    coltitle=epmText, fonttitle=\bfseries,
+    left=6pt, right=6pt, top=4pt, bottom=4pt,
+    separator sign={\ \textendash},
+    description delimiters parenthesis
+  }
+}
+%% Names avoid beamer's predefined definition/theorem/example environments.
+%% Usage: \begin{definitionbox}{Title}{key} ... \end{definitionbox}  ->  \cref{def:key}
+\newtcbtheorem[number within=section]{definitionbox}{Definition}{epmbox=epmBlue, label type=definition}{def}
+\newtcbtheorem[use counter from=definitionbox]{theorembox}{Theorem}{epmbox=epmViolet, label type=theorem}{thm}
+\newtcbtheorem[use counter from=definitionbox]{examplebox}{Worked Example}{epmbox=epmGreen, label type=example}{ex}
+\newtcolorbox{keyeq}[1][]{epmbox=epmBlue, ams equation, #1}
+\newtcolorbox{keyalign}[1][]{epmbox=epmBlue, ams align, #1}
+\newtcolorbox{examtrap}[1][]{epmbox=epmRed, title={Exam trap}, #1}
+\newtcolorbox{application}[1][]{epmbox=epmAqua, title={Real-world application}, #1}
+\newtcolorbox{sourcenote}[1][]{epmbox=epmMuted, title={Source note}, fontupper=\small, #1}
+
+%% ---- Exam-priority tags
+\newtcbox{\epmtag}[1]{on line, colback=#1, colframe=#1, coltext=white,
+  boxsep=0pt, left=3pt, right=3pt, top=1.5pt, bottom=1.5pt, arc=1.5pt,
+  fontupper=\sffamily\scriptsize\bfseries}
+\newcommand{\mustknow}{\epmtag{epmRed!80!black}{MUST-KNOW}}
+\newcommand{\supplementary}{\epmtag{epmMuted}{SUPPLEMENTARY}}
+\newcommand{\reconstructed}{\epmtag{epmViolet}{RECONSTRUCTED}}
+\newcommand{\external}{\epmtag{epmBlue!75!black}{EXTERNAL}}
+
+%% ---- Public / private build switches (\PUBLIC is defined by report/public.tex)
+\newcommand{\privateonly}[1]{\ifdefined\PUBLIC\else#1\fi}
+\newcommand{\publiconly}[1]{\ifdefined\PUBLIC#1\fi}
+
+%% ---- Placeholder: visible in the PDF and logged as a warning (final build must have none)
+\newcommand{\TBD}[1]{\textcolor{epmRed}{\textbf{[TBD: #1]}}%
+  \PackageWarningNoLine{epm}{Placeholder not filled: #1}}
+
+%% ---- Notation (single source of truth for notes, slides, assignments, report)
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}
+\newcommand{\kB}{k_{\mathrm{B}}}
+\newcommand{\NA}{N_{\mathrm{A}}}
+\newcommand{\me}{m_{\mathrm{e}}}
+\newcommand{\mestar}{m_{\mathrm{e}}^{*}}
+\newcommand{\mhstar}{m_{\mathrm{h}}^{*}}
+\newcommand{\vd}{v_{\mathrm{d}}}
+\newcommand{\RH}{R_{\mathrm{H}}}
+\newcommand{\EF}{E_{\mathrm{F}}}
+\newcommand{\EFo}{E_{\mathrm{F}0}}
+\newcommand{\Ec}{E_{\mathrm{c}}}
+\newcommand{\Ev}{E_{\mathrm{v}}}
+\newcommand{\Eg}{E_{\mathrm{g}}}
+\newcommand{\Nc}{N_{\mathrm{c}}}
+\newcommand{\Nv}{N_{\mathrm{v}}}
+\newcommand{\nI}{n_{\mathrm{i}}}
+\newcommand{\eo}{\varepsilon_{0}}
+\newcommand{\er}{\varepsilon_{\mathrm{r}}}
+\newcommand{\chie}{\chi_{\mathrm{e}}}
+\newcommand{\Eloc}{E_{\mathrm{loc}}}
+\newcommand{\muo}{\mu_{0}}
+\newcommand{\mur}{\mu_{\mathrm{r}}}
+\newcommand{\chim}{\chi_{\mathrm{m}}}
+\newcommand{\muB}{\mu_{\mathrm{B}}}
+\newcommand{\Tc}{T_{\mathrm{c}}}
+\newcommand{\Hc}{H_{\mathrm{c}}}
+\newcommand{\Jc}{J_{\mathrm{c}}}
+
+%% ---- Course identity
+\newcommand{\EPMcourse}{EEE311: Electrical Properties of Materials}
+\newcommand{\EPMauthor}{@ishtiaqeee}
+\newcommand{\EPMinstitution}{Metropolitan University, Sylhet, Bangladesh}
+\newcommand{\EPMchnum}{00}
+\newcommand{\EPMchtitle}{Untitled}
+\newcommand{\EPMsetchapter}[2]{\renewcommand{\EPMchnum}{#1}\renewcommand{\EPMchtitle}{#2}}
+
+%% ---- Article/report layout: running heads, captions
+\ifEPMbeamer\else
+  \usepackage[font=small,labelfont=bf]{caption}
+  \makeatletter
+  \@ifclassloaded{article}{%
+    \usepackage{fancyhdr}
+    \pagestyle{fancy}\fancyhf{}
+    \fancyhead[L]{\small\color{epmMuted}\EPMcourse}
+    \fancyhead[R]{\small\color{epmMuted}Ch.~\EPMchnum: \EPMchtitle}
+    \fancyfoot[C]{\small\thepage}
+    \renewcommand{\headrulewidth}{0.4pt}
+    \numberwithin{equation}{section}
+    \numberwithin{figure}{section}
+    \numberwithin{table}{section}
+  }{}
+  \makeatother
+  %% Chapter title block for notes and assignments
+  \newcommand{\EPMmaketitle}[1]{%
+    \thispagestyle{plain}%
+    \begin{center}
+      {\small\color{epmMuted}\EPMcourse\par}\vspace{4pt}
+      {\LARGE\bfseries Chapter \EPMchnum: \EPMchtitle\par}\vspace{4pt}
+      {\large #1\par}\vspace{6pt}
+      {\small \EPMauthor\quad\textbar\quad\EPMinstitution\par}\vspace{2pt}
+      {\color{epmBlue}\rule{0.25\linewidth}{1.2pt}}
+    \end{center}\vspace{6pt}}
+  \usepackage{hyperref}
+  \usepackage[capitalise,noabbrev]{cleveref}
+  \crefname{definition}{Definition}{Definitions}
+  \crefname{theorem}{Theorem}{Theorems}
+  \crefname{example}{Worked Example}{Worked Examples}
+\fi
+
+\hypersetup{
+  colorlinks = true,
+  linkcolor  = epmBlue!70!black,
+  citecolor  = epmGreen!80!black,
+  urlcolor   = epmBlue!70!black,
+  pdfauthor  = {\EPMauthor},
+  pdfsubject = {\EPMcourse}
+}

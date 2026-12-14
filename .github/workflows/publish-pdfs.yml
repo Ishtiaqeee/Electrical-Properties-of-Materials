@@ -1,0 +1,143 @@
+# Compiles chapter notes, chapter slides and the code-free report, then syncs
+# ONLY the resulting PDFs to the public repository. Sources never leave this repo.
+name: publish-pdfs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ch*/notes.tex'
+      - 'ch*/slides.tex'
+      - 'ch*/report_section.tex'
+      - 'ch*/assignment/figures/**'
+      - 'common/**'
+      - 'report/**'
+      - 'public-repo/README.md'
+      - '.github/workflows/publish-pdfs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-pdfs
+  cancel-in-progress: false   # queue runs; never interleave pushes to the public repo
+
+env:
+  PUBLIC_REPO: <USER>/eepm-pdfs   # edit once: owner/name of the public repository
+  OUT: _public
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout (full history for per-document timestamps)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install TeX Live and PDF tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            latexmk lmodern texlive-latex-recommended texlive-latex-extra \
+            texlive-fonts-recommended texlive-science texlive-pictures \
+            texlive-publishers poppler-utils qpdf rsync
+
+      - name: Build public PDFs
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          export FORCE_SOURCE_DATE=1
+          mkdir -p "$OUT"
+
+          # build <dir> <file.tex> <destination> <paths that determine the timestamp...>
+          # SOURCE_DATE_EPOCH = last commit touching those paths, so an unchanged
+          # document compiles byte-identically and produces no public diff.
+          build() {
+            local dir=$1 tex=$2 dest=$3; shift 3
+            SOURCE_DATE_EPOCH=$(git log -1 --format=%ct -- "$@")
+            export SOURCE_DATE_EPOCH
+            ( cd "$dir" && latexmk -pdf -interaction=nonstopmode -halt-on-error -file-line-error "$tex" )
+            mkdir -p "$(dirname "$OUT/$dest")"
+            cp "$dir/${tex%.tex}.pdf" "$OUT/$dest"
+            { grep -h 'Warning' "$dir/${tex%.tex}.log" || true; } | sed "s|^|::warning title=$dir/$tex::|"
+          }
+
+          for ch in ch[0-9][0-9]_*/; do
+            ch=${ch%/}
+            for doc in notes slides; do
+              if [ -f "$ch/$doc.tex" ]; then
+                build "$ch" "$doc.tex" "$ch/$doc.pdf" "$ch/$doc.tex" "$ch/assignment/figures" common
+              fi
+            done
+          done
+
+          sections=(ch[0-9][0-9]_*/report_section.tex)
+          if [ ${#sections[@]} -gt 0 ]; then
+            figs=(ch[0-9][0-9]_*/assignment/figures)
+            build report public.tex report/report.pdf report common "${sections[@]}" "${figs[@]}"
+            # Always compiled (catches errors early); published only with no \TBD left.
+            if grep -q 'Placeholder not filled' report/public.log; then
+              rm -rf "$OUT/report"
+              echo "::notice::Report has unfilled placeholders: compiled but not published."
+            fi
+          else
+            echo "No report sections yet: report not published."
+          fi
+
+          cp public-repo/README.md "$OUT/README.md"
+          find "$OUT" -type f | sort
+
+      - name: Leak check (code, paths, repository references, build metadata)
+        shell: bash
+        env:
+          PRIVATE_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          repo_name=${PRIVATE_REPO#*/}
+          pattern='github\.com|gitlab\.com|bitbucket\.org|/home/|/Users/|/mnt/|[A-Za-z]:\\|\.py\b|\.ipynb|assignment/code|requirements\.txt|import (numpy|matplotlib|scipy)|^\s*def [A-Za-z_]+\(|\bnp\.[a-z]|\bplt\.[a-z]'
+          fail=0
+          while IFS= read -r -d '' pdf; do
+            text=$(pdftotext -q -enc UTF-8 "$pdf" -)
+            if grep -nEi -e "$pattern" <<<"$text" || grep -nFi -e "$repo_name" <<<"$text"; then
+              echo "::error file=$pdf::text contains code, a file path or a repository reference"
+              fail=1
+            fi
+            qpdf --qdf --object-streams=disable "$pdf" leak-check.pdf || true
+            if grep -aqE 'PTEX\.(FileName|Fullbanner|InfoDict)' leak-check.pdf; then
+              echo "::error file=$pdf::embedded build-path metadata"
+              fail=1
+            fi
+          done < <(find "$OUT" -name '*.pdf' -print0)
+          rm -f leak-check.pdf
+          exit "$fail"
+
+      - name: Sync PDFs to the public repository
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ "$PUBLIC_REPO" == *"<USER>"* ]]; then
+            echo "::error::Set PUBLIC_REPO in the workflow env block"; exit 1
+          fi
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Repository secret PUBLIC_REPO_TOKEN is not set"; exit 1
+          fi
+          git clone --quiet --depth 1 "https://x-access-token:${TOKEN}@github.com/${PUBLIC_REPO}.git" public
+          rsync -a --delete --checksum \
+            --exclude '.git/' --exclude 'LICENSE*' --exclude '.gitattributes' \
+            "$OUT/" public/
+          cd public
+          git config user.name  "pdf-publisher"
+          git config user.email "pdf-publisher@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No PDF changes to publish."
+            exit 0
+          fi
+          git commit --quiet -m "Update PDFs"
+          git push --quiet origin HEAD:main
